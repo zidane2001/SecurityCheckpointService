@@ -1,0 +1,57 @@
+
+services:
+  postgres:
+    image: postgres:15
+    restart: always
+    container_name: checkpoint_server
+    environment:
+      POSTGRES_USER: checkpoint
+      POSTGRES_PASSWORD: checkpointpass
+      POSTGRES_DB: checkpointdb
+    ports:
+      - "5433:5433"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - packagenet
+
+  adminer:
+    image: adminer:latest
+    restart: always
+    ports:
+      - "8082:8082"
+    environment:
+      ADMINER_DEFAULT_SERVER: checkpoint_server
+      ADMINER_DEFAULT_DB: checkpointdb
+    depends_on:
+      - postgres
+    networks:
+      - packagenet  
+
+  security-checkpoint-service-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: security-checkpoint-service-app
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5433/checkpointdb
+      - SPRING_DATASOURCE_USERNAME=checkpoint
+      - SPRING_DATASOURCE_PASSWORD=checkpointpass
+      - EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE=http://eureka-server:8761/eureka/
+      - SPRING_PROFILES_ACTIVE=docker
+    ports:
+      - "8091:8091"
+    depends_on:
+      postgres:
+        condition: service_healthy 
+    networks:
+      - packagenet
+
+volumes:
+  postgres_data:
+
+networks:
+  packagenet:
+    name: packagenet
+    driver: bridge
+    external: true 
