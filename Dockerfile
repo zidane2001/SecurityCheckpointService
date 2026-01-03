@@ -20,7 +20,7 @@ WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 
 # Exposer le port
-EXPOSE 8080
+EXPOSE 8091
 
 # Lancer l'application
 ENTRYPOINT ["java", "-jar", "app.jar"]
